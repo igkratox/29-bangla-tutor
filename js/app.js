@@ -113,11 +113,12 @@ function startRound() {
 function renderCardEl(c, opts = {}) {
   const el = document.createElement('div');
   const isRed = c.suit === 'H' || c.suit === 'D';
-  el.className = `card ${isRed ? 'red' : ''} ${opts.small ? 'small' : ''} ${opts.playable ? 'playable' : ''} ${opts.disabled ? 'disabled' : ''} ${opts.glow ? 'guide-glow' : ''}`;
+  el.className = `card ${isRed ? 'red' : ''} ${opts.small ? 'small played' : ''} ${opts.playable ? 'playable' : ''} ${opts.disabled ? 'disabled' : ''} ${opts.glow ? 'guide-glow' : ''}`;
   const pt = CARD_POINTS[c.rank];
   el.innerHTML = `
     <div class="corner">${c.rank}<br>${SUIT_SYMBOLS[c.suit]}</div>
     <div class="suit-big">${SUIT_SYMBOLS[c.suit]}</div>
+    <div class="corner-br">${c.rank}<br>${SUIT_SYMBOLS[c.suit]}</div>
     ${state.mode !== 'pro' && pt > 0 ? `<span class="pt-tag">${pt}p</span>` : ''}
   `;
   if (opts.onClick) el.onclick = opts.onClick;
@@ -145,8 +146,16 @@ function renderAll() {
     const el = $(`seat${p}`);
     el.classList.toggle('active', state.turn === p && state.phase === 'PLAY');
     if (p > 0) {
-      const base = p === 2 ? 'পার্টনার (Partner)' : p === 1 ? 'প্রতিপক্ষ-১ (East)' : 'প্রতিপক্ষ-২ (West)';
-      el.textContent = `${base} · ${state.hands[p].length} কার্ড`;
+      const base = p === 2 ? '🤝 পার্টনার' : p === 1 ? '🧔 East' : '🧔 West';
+      const cnt = state.hands[p].length;
+      el.textContent = `${base} · ${cnt}`;
+      let fan = el.parentElement.querySelector('.opp-fan');
+      if (!fan) {
+        fan = document.createElement('div');
+        fan.className = 'opp-fan';
+        el.parentElement.appendChild(fan);
+      }
+      fan.innerHTML = Array.from({ length: cnt }, () => '<div class="mini-back"></div>').join('');
     }
   });
 
