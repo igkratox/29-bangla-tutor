@@ -52,8 +52,17 @@ class VoiceController {
     });
   }
 
+  speakText(text) {
+    this.lastVoiceId = null;
+    this.lastFallbackText = text || '';
+    if (this.muted || !text) return;
+    this.stop();
+    this.speakWeb(text);
+  }
+
   replay() {
     if (this.lastVoiceId) this.play(this.lastVoiceId, this.lastFallbackText);
+    else if (this.lastFallbackText) this.speakText(this.lastFallbackText);
   }
 
   setMuted(m) {

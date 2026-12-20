@@ -39,10 +39,11 @@ function clearTimers() {
   }
 }
 
-function setCoach(title, text, voiceId = null) {
+function setCoach(title, text, voiceId = null, speakDynamic = false) {
   $('coachTitle').textContent = title;
   $('coachText').textContent = text;
   if (voiceId) voice.play(voiceId, text);
+  else if (speakDynamic) voice.speakText(text);
 }
 
 function showHome() {
@@ -347,7 +348,7 @@ function finishBidding() {
   if (state.bidder === 0) {
     if (state.mode === 'assisted') {
       const adv = getCoachAdvice(state);
-      setCoach('কোচ পরামর্শ', adv.reason);
+      setCoach('কোচ পরামর্শ', adv.reason, null, true);
     } else {
       setCoach('রং সেট করো', 'তুমি কল জিতেছ! এবার লুকানো ট্রাম্প (রং) বেছে নাও।');
     }
@@ -380,7 +381,7 @@ function dealSecondHalf() {
     setCoach(state.lesson.title, state.lesson.deal2Text, state.lesson.deal2Voice);
   } else if (state.mode === 'assisted' && state.turn === 0) {
     const adv = getCoachAdvice(state);
-    setCoach('কোচ পরামর্শ', adv.reason);
+    setCoach('কোচ পরামর্শ', adv.reason, null, true);
   } else {
     setCoach('খেলা শুরু!', `${PLAYER_NAMES[state.turn]} প্রথম চাল দিচ্ছে।`);
   }
@@ -455,7 +456,7 @@ function updateHumanTurnCoach() {
   }
   if (state.mode === 'assisted' || state.lesson) {
     const adv = getCoachAdvice(state);
-    if (adv) setCoach('কোচ পরামর্শ', adv.reason);
+    if (adv) setCoach('কোচ পরামর্শ', adv.reason, null, true);
   }
 }
 
