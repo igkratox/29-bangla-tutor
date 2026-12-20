@@ -39,12 +39,17 @@ function clearTimers() {
   }
 }
 
-function setCoach(title, text, voiceId = null, speakDynamic = false) {
+function setCoach(title, text, voiceId = null) {
   $('coachTitle').textContent = title;
   $('coachText').textContent = text;
-  if (voiceId) voice.play(voiceId, text);
-  else if (speakDynamic) voice.speakText(text);
+  if (voiceId) voice.play(voiceId);
 }
+
+voice.onStateChange = playing => {
+  const skipBtn = $('skipVoiceBtn');
+  if (skipBtn) skipBtn.classList.toggle('hide', !playing || state.phase === 'HOME');
+  if (state.phase !== 'HOME') renderAll();
+};
 
 function showHome() {
   clearTimers();
@@ -175,11 +180,12 @@ function renderAll() {
     if (adv && adv.cardId) forcedCardId = adv.cardId;
   }
 
+  const voiceLocked = voice.isPlaying;
   for (const c of state.hands[0]) {
     const id = cardId(c);
     const isLegal = legalIds.has(id);
     const isLockedByScript = state.lesson && forcedCardId && (id !== forcedCardId || requireReveal);
-    const playable = state.phase === 'PLAY' && state.turn === 0 && isLegal && !isLockedByScript;
+    const playable = !voiceLocked && state.phase === 'PLAY' && state.turn === 0 && isLegal && !isLockedByScript;
     const glow = state.phase === 'PLAY' && state.turn === 0 && id === forcedCardId && !requireReveal;
     handEl.appendChild(renderCardEl(c, {
       playable,
@@ -195,19 +201,20 @@ function renderAll() {
 
 function renderActionPanel() {
   const panel = $('actionPanel');
+  const voiceLocked = voice.isPlaying;
   if (state.phase === 'BID' && state.turn === 0) {
     panel.classList.remove('hide');
     const minNext = Math.max(16, state.highBid + 1);
     const forced = state.lesson ? state.lesson.bidScript.forcedBid : null;
     const adv = state.mode === 'assisted' ? getCoachAdvice(state) : null;
-    let html = `<div><b>তোমার কল (Bid) দাও</b> ${adv ? `<span style="color:#5eead4;font-size:12.5px;">(কোচ: ${adv.action})</span>` : ''}</div><div class="bid-grid">`;
+    let html = `<div><b>${voiceLocked ? '🔊 ভয়েস শুনো, তারপর কল দাও...' : 'তোমার কল (Bid) দাও'}</b> ${adv ? `<span style="color:#5eead4;font-size:12.5px;">(কোচ: ${adv.action})</span>` : ''}</div><div class="bid-grid">`;
     for (let b = minNext; b <= Math.min(24, minNext + 4); b++) {
-      const disabled = forced && b !== forced ? 'disabled' : '';
+      const disabled = voiceLocked || (forced && b !== forced) ? 'disabled' : '';
       const glow = forced === b ? 'primary glow' : 'primary';
       html += `<button class="btn ${glow}" ${disabled} data-bid="${b}">কল ${b}</button>`;
     }
     if (!forced) {
-      html += `<button class="btn" id="passBidBtn">Pass (ছেড়ে দাও)</button>`;
+      html += `<button class="btn" id="passBidBtn" ${voiceLocked ? 'disabled' : ''}>Pass (ছেড়ে দাও)</button>`;
     }
     html += `</div>`;
     panel.innerHTML = html;
@@ -222,9 +229,9 @@ function renderActionPanel() {
   if (state.phase === 'CHOOSE_TRUMP' && state.bidder === 0) {
     panel.classList.remove('hide');
     const forced = state.lesson ? state.lesson.bidScript.forcedTrump : null;
-    let html = `<div><b>লুকানো ট্রাম্প (রং) বেছে নাও:</b></div><div class="bid-grid">`;
+    let html = `<div><b>${voiceLocked ? '🔊 ভয়েস শুনো...' : 'লুকানো ট্রাম্প (রং) বেছে নাও:'}</b></div><div class="bid-grid">`;
     for (const s of SUITS) {
-      const disabled = forced && s !== forced ? 'disabled' : '';
+      const disabled = voiceLocked || (forced && s !== forced) ? 'disabled' : '';
       const glow = forced === s ? 'primary glow' : '';
       html += `<button class="btn ${glow}" ${disabled} data-suit="${s}">${SUIT_NAMES_BN[s]}</button>`;
     }
@@ -280,6 +287,7 @@ function renderPlayActions() {
     const btn = document.createElement('button');
     btn.className = `btn primary ${shouldGlow ? 'glow' : ''}`;
     btn.textContent = '🔓 রং দেখো (Reveal Trump)';
+    btn.disabled = voice.isPlaying;
     btn.onclick = () => {
       state.trumpRevealed = true;
       setCoach('রং প্রকাশ!', `লুকানো রং হলো ${SUIT_NAMES_BN[state.trumpSuit]}! এখন এই রঙ দিয়ে অন্য রঙ কাটা যাবে।`, 'reveal_trump');
@@ -293,6 +301,7 @@ function renderPlayActions() {
     const btn = document.createElement('button');
     btn.className = 'btn primary glow';
     btn.textContent = '👑 জোড়া দেখাও (Marriage -৪)';
+    btn.disabled = voice.isPlaying;
     btn.onclick = () => {
       state.marriageTeam = 0;
       setCoach('জোড়া (Marriage)!', 'তোমার হাতে ট্রাম্পের সাহেব (K) এবং বিবি (Q) থাকায় টার্গেট ৪ পয়েন্ট কমে গেল!', 'marriage_declared');
@@ -348,7 +357,7 @@ function finishBidding() {
   if (state.bidder === 0) {
     if (state.mode === 'assisted') {
       const adv = getCoachAdvice(state);
-      setCoach('কোচ পরামর্শ', adv.reason, null, true);
+      setCoach('কোচ পরামর্শ', adv.reason, adv.voiceId);
     } else {
       setCoach('রং সেট করো', 'তুমি কল জিতেছ! এবার লুকানো ট্রাম্প (রং) বেছে নাও।');
     }
@@ -381,7 +390,7 @@ function dealSecondHalf() {
     setCoach(state.lesson.title, state.lesson.deal2Text, state.lesson.deal2Voice);
   } else if (state.mode === 'assisted' && state.turn === 0) {
     const adv = getCoachAdvice(state);
-    setCoach('কোচ পরামর্শ', adv.reason, null, true);
+    setCoach('কোচ পরামর্শ', adv.reason, adv.voiceId);
   } else {
     setCoach('খেলা শুরু!', `${PLAYER_NAMES[state.turn]} প্রথম চাল দিচ্ছে।`);
   }
@@ -456,7 +465,7 @@ function updateHumanTurnCoach() {
   }
   if (state.mode === 'assisted' || state.lesson) {
     const adv = getCoachAdvice(state);
-    if (adv) setCoach('কোচ পরামর্শ', adv.reason, null, true);
+    if (adv) setCoach('কোচ পরামর্শ', adv.reason, adv.voiceId);
   }
 }
 
@@ -489,29 +498,31 @@ function finishRound() {
 
 function scheduleAiStep() {
   clearTimers();
-  state.aiTimeout = setTimeout(() => {
-    const p = state.turn;
-    if (state.phase === 'BID') {
-      const b = chooseAiBid(state.hands[p], state.highBid);
-      if (b !== null) {
-        state.highBid = b;
-        state.bidder = p;
-      } else {
-        state.passed[p] = true;
+  voice.whenIdle(() => {
+    state.aiTimeout = setTimeout(() => {
+      const p = state.turn;
+      if (state.phase === 'BID') {
+        const b = chooseAiBid(state.hands[p], state.highBid);
+        if (b !== null) {
+          state.highBid = b;
+          state.bidder = p;
+        } else {
+          state.passed[p] = true;
+        }
+        state.bidsDone[p] = true;
+        advanceBidding();
+        return;
       }
-      state.bidsDone[p] = true;
-      advanceBidding();
-      return;
-    }
-    if (state.phase === 'PLAY') {
-      const move = chooseAiCard(state.hands[p], state.trick, state.trumpSuit, state.trumpRevealed, p);
-      if (move.revealTrump && !state.trumpRevealed) {
-        state.trumpRevealed = true;
-        setCoach('রং প্রকাশ!', `${PLAYER_NAMES[p]} রং প্রকাশ করেছে: ${SUIT_NAMES_BN[state.trumpSuit]}!`, 'reveal_trump');
+      if (state.phase === 'PLAY') {
+        const move = chooseAiCard(state.hands[p], state.trick, state.trumpSuit, state.trumpRevealed, p);
+        if (move.revealTrump && !state.trumpRevealed) {
+          state.trumpRevealed = true;
+          setCoach('রং প্রকাশ!', `${PLAYER_NAMES[p]} রং প্রকাশ করেছে: ${SUIT_NAMES_BN[state.trumpSuit]}!`, 'reveal_trump');
+        }
+        playCard(p, move.card);
       }
-      playCard(p, move.card);
-    }
-  }, 650);
+    }, 650);
+  });
 }
 
 // Wire UI
@@ -520,6 +531,7 @@ document.querySelectorAll('.mode-card').forEach(card => {
 });
 $('homeBtn').onclick = showHome;
 $('replayVoiceBtn').onclick = () => voice.replay();
+$('skipVoiceBtn').onclick = () => voice.skip();
 $('muteBtn').onclick = () => {
   const next = !voice.muted;
   voice.setMuted(next);

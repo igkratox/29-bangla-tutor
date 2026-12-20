@@ -70,5 +70,7 @@ test('AI move and coach advice always return legal moves', () => {
   assert.ok(legal.includes(cardId(move.card)));
 
   const adv = getCoachAdvice({ phase: 'PLAY', hands: [hand], trick, trumpSuit: 'S', trumpRevealed: false });
-  assert.ok(adv && adv.reason.length > 0);
+  assert.ok(adv && adv.reason.length > 0 && adv.voiceId);
+  const scripts = JSON.parse(fs.readFileSync(new URL('../data/voice_scripts.json', import.meta.url), 'utf8'));
+  assert.ok(scripts[adv.voiceId], `Missing coach voiceId ${adv.voiceId}`);
 });

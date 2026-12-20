@@ -202,11 +202,13 @@ export function getCoachAdvice(state) {
     if (nextBid <= maxBid) {
       return {
         action: `Bid ${nextBid}`,
+        voiceId: 'coach_bid_strong',
         reason: `তোমার হাতে ${totalPts} পয়েন্ট আছে এবং ${SUIT_NAMES_BN[bestSuit]} শক্তিশালী। তাই ${nextBid} কল করা নিরাপদ!`
       };
     }
     return {
       action: 'Pass',
+      voiceId: 'coach_bid_pass',
       reason: `হাতে মাত্র ${totalPts} পয়েন্ট—${nextBid} কল করলে ঝুঁকি বেশি হবে, তাই Pass করাই বুদ্ধিমানের কাজ।`
     };
   }
@@ -215,6 +217,7 @@ export function getCoachAdvice(state) {
     const s = chooseAiTrump(hand);
     return {
       action: SUIT_NAMES_BN[s],
+      voiceId: 'coach_trump_pick',
       reason: `তোমার হাতে ${SUIT_NAMES_BN[s]} রঙের কার্ড সবচেয়ে ভালো, তাই এটাই ট্রাম্প (রং) সেট করো।`
     };
   }
@@ -227,6 +230,7 @@ export function getCoachAdvice(state) {
         action: `রং দেখো + ${label}`,
         cardId: cardId(rec.card),
         revealTrump: true,
+        voiceId: 'coach_reveal_cut',
         reason: `টেবিলে ${trickPoints(state.trick)} পয়েন্ট আছে এবং তোমার কাছে চালিত রঙ নেই—এখন রং দেখে ${label} দিয়ে কাটলে চাল জিতে যাবে!`
       };
     }
@@ -234,6 +238,7 @@ export function getCoachAdvice(state) {
       return {
         action: label,
         cardId: cardId(rec.card),
+        voiceId: rec.card.rank === 'J' ? 'coach_lead_jack' : 'coach_lead_safe',
         reason: `তুমি প্রথম চাল দিচ্ছ—${rec.card.rank === 'J' ? 'গোলাম (J) সবচেয়ে বড় কার্ড, চাল জেতার জন্য সেরা!' : 'নিরাপদ কার্ড দিয়ে চাল শুরু করো।'}`
       };
     }
@@ -241,6 +246,7 @@ export function getCoachAdvice(state) {
     return {
       action: label,
       cardId: cardId(rec.card),
+      voiceId: partnerWinning ? 'coach_partner_winning' : 'coach_follow_play',
       reason: partnerWinning
         ? `তোমার পার্টনার এখন জিতছে—তাই ${label} ফেলে চাল বাঁচাও বা পয়েন্ট দাও!`
         : `${label} খেললে এই চালে সবচেয়ে ভালো পজিশনে থাকবে।`

@@ -3,8 +3,14 @@ class VoiceController {
     this.scripts = {};
     this.muted = false;
     this.currentAudio = new Audio();
+    this.isPlaying = false;
     this.lastVoiceId = null;
-    this.lastFallbackText = '';
+    this.idleCallbacks = [];
+    this.onStateChange = null;
+    this.safetyTimer = null;
+
+    this.currentAudio.onended = () => this._finish();
+    this.currentAudio.onerror = () => this._finish();
   }
 
   async loadScripts() {
@@ -16,53 +22,57 @@ class VoiceController {
     }
   }
 
+  _finish() {
+    if (this.safetyTimer) {
+      clearTimeout(this.safetyTimer);
+      this.safetyTimer = null;
+    }
+    if (!this.isPlaying) return;
+    this.isPlaying = false;
+    if (this.onStateChange) this.onStateChange(false);
+    const cbs = this.idleCallbacks.splice(0);
+    cbs.forEach(cb => cb());
+  }
+
   stop() {
-    if (this.currentAudio) {
-      this.currentAudio.pause();
-      this.currentAudio.currentTime = 0;
-    }
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+    this.currentAudio.pause();
+    this.currentAudio.currentTime = 0;
+    this._finish();
+  }
+
+  skip() {
+    this.stop();
+  }
+
+  whenIdle(cb) {
+    if (!this.isPlaying) {
+      cb();
+    } else {
+      this.idleCallbacks.push(cb);
     }
   }
 
-  speakWeb(text) {
-    if (!text || !('speechSynthesis' in window)) return;
-    try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'bn-BD';
-      u.rate = 0.95;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-
-  play(voiceId, fallbackText = '') {
+  play(voiceId) {
     this.lastVoiceId = voiceId;
-    this.lastFallbackText = fallbackText || this.scripts[voiceId] || '';
-    if (this.muted || !voiceId) return;
+    if (this.muted || !voiceId) {
+      this._finish();
+      return;
+    }
 
     this.stop();
-    const audio = this.currentAudio;
-    audio.onerror = () => {
-      this.speakWeb(this.scripts[voiceId] || fallbackText);
-    };
-    audio.src = `audio/bn/${voiceId}.mp3`;
-    audio.play().catch(() => {
-      this.speakWeb(this.scripts[voiceId] || fallbackText);
+    this.isPlaying = true;
+    if (this.onStateChange) this.onStateChange(true);
+
+    this.safetyTimer = setTimeout(() => this._finish(), 25000);
+
+    this.currentAudio.src = `audio/bn/${voiceId}.mp3`;
+    this.currentAudio.play().catch(() => {
+      this._finish();
     });
   }
 
-  speakText(text) {
-    this.lastVoiceId = null;
-    this.lastFallbackText = text || '';
-    if (this.muted || !text) return;
-    this.stop();
-    this.speakWeb(text);
-  }
-
   replay() {
-    if (this.lastVoiceId) this.play(this.lastVoiceId, this.lastFallbackText);
-    else if (this.lastFallbackText) this.speakText(this.lastFallbackText);
+    if (this.lastVoiceId) this.play(this.lastVoiceId);
   }
 
   setMuted(m) {
