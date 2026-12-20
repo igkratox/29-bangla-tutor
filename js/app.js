@@ -140,7 +140,8 @@ function renderAll() {
     : 'সেট হয়নি';
   $('hudMyPts').textContent = state.teamPts[0];
   $('hudOppPts').textContent = state.teamPts[1];
-  $('hudMatch').textContent = `${state.matchScore[0]} : ${state.matchScore[1]}`;
+  const fmtPip = v => (v >= 0 ? `🔴 +${v}/6` : `⚫ ${v}/-6`);
+  $('hudMatch').textContent = `${fmtPip(state.matchScore[0])} | ${fmtPip(state.matchScore[1])}`;
 
   [0, 1, 2, 3].forEach(p => {
     const el = $(`seat${p}`);
@@ -258,16 +259,21 @@ function renderActionPanel() {
     const bidderTeam = state.bidder % 2;
     const won = state.teamPts[bidderTeam] >= target;
     const humanWon = (bidderTeam === 0 && won) || (bidderTeam === 1 && !won);
+    const setOver = !state.lesson && (state.matchScore[0] >= 6 || state.matchScore[1] >= 6 || state.matchScore[0] <= -6 || state.matchScore[1] <= -6);
+    const humanSetWin = state.matchScore[0] >= 6 || state.matchScore[1] <= -6;
     panel.innerHTML = `
       <h3 style="margin:0 0 6px;color:${humanWon ? '#4ade80' : '#f87171'};">
-        ${humanWon ? '🎉 অভিনন্দন! তোমাদের দল রাউন্ড জিতেছে!' : '😔 প্রতিপক্ষ এই রাউন্ড জিতেছে'}
+        ${setOver ? (humanSetWin ? '🏆 পুরো ৬-পয়েন্টের সেট জিতেছ!' : '💀 প্রতিপক্ষ ৬-পয়েন্টের সেট জিতেছে!') : (humanWon ? '🎉 অভিনন্দন! তোমাদের দল রাউন্ড জিতেছে!' : '😔 প্রতিপক্ষ এই রাউন্ড জিতেছে')}
       </h3>
-      <p style="margin:0 0 10px;font-size:13.5px;">
+      <p style="margin:0 0 8px;font-size:13.5px;">
         কল ছিল <b>${state.highBid}</b> · ফাইনাল টার্গেট: <b>${target}</b> · কলকারী দলের পয়েন্ট: <b>${state.teamPts[bidderTeam]}</b>
+      </p>
+      <p style="margin:0 0 10px;font-size:12.5px;color:#fcd34d;">
+        ৬-কার্ড সেট স্কোর — তোমরা: <b>${state.matchScore[0] >= 0 ? '+' : ''}${state.matchScore[0]}</b> · প্রতিপক্ষ: <b>${state.matchScore[1] >= 0 ? '+' : ''}${state.matchScore[1]}</b>
       </p>
       <div class="bid-grid">
         ${state.lesson ? `<button class="btn primary" id="nextLessonBtn">পরবর্তী ধাপে যাও →</button>` : ''}
-        <button class="btn" id="replayRoundBtn">আবার খেলো 🔄</button>
+        ${!state.lesson && !setOver ? `<button class="btn primary" id="replayRoundBtn">পরবর্তী রাউন্ড খেলো →</button>` : `<button class="btn" id="replayRoundBtn">${setOver ? 'নতুন সেট শুরু করো 🔄' : 'আবার খেলো 🔄'}</button>`}
       </div>
     `;
     const nextBtn = $('nextLessonBtn');
@@ -276,7 +282,10 @@ function renderActionPanel() {
       const nxt = order[order.indexOf(state.mode) + 1] || 'assisted';
       nextBtn.onclick = () => startMode(nxt);
     }
-    $('replayRoundBtn').onclick = () => startRound();
+    $('replayRoundBtn').onclick = () => {
+      if (setOver) state.matchScore = [0, 0];
+      startRound();
+    };
     return;
   }
 
@@ -494,13 +503,19 @@ function finishRound() {
   const won = state.teamPts[bidderTeam] >= target;
   const stake = state.doubled ? 2 : 1;
   const humanWon = (bidderTeam === 0 && won) || (bidderTeam === 1 && !won);
-  state.matchScore[humanWon ? 0 : 1] += stake;
+  // Real 29 6-pip card scoring: bidder wins -> +stake to bidderTeam; bidder loses -> -stake to bidderTeam (or +stake to defending team)
+  if (won) state.matchScore[bidderTeam] += stake;
+  else state.matchScore[bidderTeam] -= stake;
+
+  const isL3 = state.mode === 'lesson3';
   setCoach(
     humanWon ? 'রাউন্ড জয়!' : 'রাউন্ড শেষ',
-    humanWon
+    isL3
+      ? `রাউন্ড শেষ! ২৯ খেলায় ৬ পয়েন্টের লাল/কালো কার্ড দিয়ে হিসাব হয় (±১, ডাবলে ±২, রি-ডাবলে ±৪)। আগে +৬ হলে সেট জয়!`
+      : humanWon
       ? `দারুণ খেলেছ! টার্গেট ${target} এর বিপরীতে ${state.teamPts[bidderTeam]} পয়েন্ট হয়েছে।`
       : `টার্গেট ${target} ছিল, কলকারী দল পেয়েছে ${state.teamPts[bidderTeam]} পয়েন্ট।`,
-    humanWon ? 'round_win' : 'round_lose'
+    isL3 ? 'match_scoring' : (humanWon ? 'round_win' : 'round_lose')
   );
   renderAll();
 }
