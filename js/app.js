@@ -22,7 +22,7 @@ const state = {
   turn: 0,
   trumpSuit: null,
   trumpRevealed: false,
-  doubled: false,
+  stakeMult: 1, // 1 = normal, 2 = double, 4 = redouble
   marriageTeam: null, // 0 or 1
   trick: [],
   trickIdx: 0,
@@ -83,7 +83,7 @@ function startRound() {
   state.turn = 0;
   state.trumpSuit = null;
   state.trumpRevealed = false;
-  state.doubled = false;
+  state.stakeMult = 1;
   state.marriageTeam = null;
   state.trick = [];
   state.trickIdx = 0;
@@ -133,7 +133,7 @@ function renderAll() {
     : 'গেম ৫: আসল ২৯ (হেল্প ছাড়া)';
   $('hudMode').textContent = modeLabel;
   $('hudBid').textContent = state.highBid >= 16
-    ? `${state.highBid}${state.doubled ? ' (×২ ডাবল)' : ''}${state.marriageTeam !== null ? (state.marriageTeam === 0 ? ' [জোড়া -৪]' : ' [জোড়া +৪]') : ''}`
+    ? `${state.highBid}${state.stakeMult === 2 ? ' (×২ ডাবল)' : state.stakeMult === 4 ? ' (×৪ রি-ডাবল)' : ''}${state.marriageTeam !== null ? (state.marriageTeam === 0 ? ' [জোড়া -৪]' : ' [জোড়া +৪]') : ''}`
     : 'কল চলছে...';
   $('hudTrump').textContent = state.trumpSuit
     ? (state.trumpRevealed ? `${SUIT_NAMES_BN[state.trumpSuit]} 🔓` : (state.bidder === 0 ? `${SUIT_NAMES_BN[state.trumpSuit]} (লুকানো 🔒)` : 'লুকানো 🔒'))
@@ -250,6 +250,46 @@ function renderActionPanel() {
     panel.querySelectorAll('[data-suit]').forEach(btn => {
       btn.onclick = () => handleHumanTrump(btn.dataset.suit);
     });
+    return;
+  }
+
+  if (state.phase === 'DOUBLE_ASK') {
+    panel.classList.remove('hide');
+    panel.innerHTML = `
+      <div><b>${voiceLocked ? '🔊 ভয়েস শুনো...' : `প্রতিপক্ষ ${state.highBid} কল করেছে — ডাবল (×২) দিবে?`}</b></div>
+      <div class="bid-grid">
+        <button class="btn primary" id="doDoubleBtn" ${voiceLocked ? 'disabled' : ''}>🔥 ডাবল (×২)</button>
+        <button class="btn" id="skipDoubleBtn" ${voiceLocked ? 'disabled' : ''}>চালিয়ে যাও (×১)</button>
+      </div>
+    `;
+    $('doDoubleBtn').onclick = () => {
+      state.stakeMult = 2;
+      // AI bidder may redouble if strong
+      const aiPts = state.hands[state.bidder].reduce((s, c) => s + CARD_POINTS[c.rank], 0);
+      if (aiPts >= 6) {
+        state.stakeMult = 4;
+        setCoach('রি-ডাবল (×৪)!', `${PLAYER_NAMES[state.bidder]} রি-ডাবল দিয়েছে! এখন ৪ পয়েন্টের খেলা।`);
+      }
+      dealSecondHalf();
+    };
+    $('skipDoubleBtn').onclick = () => dealSecondHalf();
+    return;
+  }
+
+  if (state.phase === 'REDOUBLE_ASK') {
+    panel.classList.remove('hide');
+    panel.innerHTML = `
+      <div><b>${voiceLocked ? '🔊 ভয়েস শুনো...' : 'প্রতিপক্ষ ডাবল (×২) দিয়েছে! রি-ডাবল (×৪) দিবে?'}</b></div>
+      <div class="bid-grid">
+        <button class="btn primary" id="doRedoubleBtn" ${voiceLocked ? 'disabled' : ''}>⚡ রি-ডাবল (×৪)</button>
+        <button class="btn" id="skipRedoubleBtn" ${voiceLocked ? 'disabled' : ''}>থাক (×২)</button>
+      </div>
+    `;
+    $('doRedoubleBtn').onclick = () => {
+      state.stakeMult = 4;
+      dealSecondHalf();
+    };
+    $('skipRedoubleBtn').onclick = () => dealSecondHalf();
     return;
   }
 
@@ -382,16 +422,44 @@ function finishBidding() {
     renderAll();
   } else {
     state.trumpSuit = chooseAiTrump(state.hands[state.bidder]);
-    dealSecondHalf();
+    afterTrumpChosen();
   }
 }
 
 function handleHumanTrump(suit) {
   state.trumpSuit = suit;
   if (state.lesson && state.lesson.bidScript.forceDouble) {
-    state.doubled = true;
+    state.stakeMult = 2;
     setCoach('ডাবল (Double)!', state.lesson.bidScript.doubleText, state.lesson.bidScript.doubleVoice);
-    state.aiTimeout = setTimeout(() => dealSecondHalf(), 2200);
+    voice.whenIdle(() => {
+      state.aiTimeout = setTimeout(() => dealSecondHalf(), 400);
+    });
+    renderAll();
+    return;
+  }
+  afterTrumpChosen();
+}
+
+function afterTrumpChosen() {
+  if (state.lesson) {
+    dealSecondHalf();
+    return;
+  }
+  const bidderTeam = state.bidder % 2;
+  if (bidderTeam === 1) {
+    // Opponent won bid -> ask human if they want to Double (×2)
+    state.phase = 'DOUBLE_ASK';
+    setCoach('ডাবল করার সুযোগ!', 'প্রতিপক্ষের কল তোলা কঠিন মনে হলে ডাবল (×২) দিতে পারো।', state.mode === 'assisted' ? 'double_prompt' : null);
+    renderAll();
+    return;
+  }
+  // Human team won bid -> check if AI opponent wants to Double
+  const opp1Pts = state.hands[1].reduce((s, c) => s + CARD_POINTS[c.rank], 0);
+  const opp3Pts = state.hands[3].reduce((s, c) => s + CARD_POINTS[c.rank], 0);
+  if (Math.max(opp1Pts, opp3Pts) >= 5) {
+    state.stakeMult = 2;
+    state.phase = 'REDOUBLE_ASK';
+    setCoach('প্রতিপক্ষ ডাবল দিয়েছে!', 'প্রতিপক্ষ ডাবল (×২) দিয়েছে! নিজের কার্ডে ভরসা থাকলে রি-ডাবল (×৪) দিতে পারো।', state.mode === 'assisted' ? 'redouble_prompt' : null);
     renderAll();
     return;
   }
@@ -501,7 +569,7 @@ function finishRound() {
   const target = getFinalTarget();
   const bidderTeam = state.bidder % 2;
   const won = state.teamPts[bidderTeam] >= target;
-  const stake = state.doubled ? 2 : 1;
+  const stake = state.stakeMult || 1;
   const humanWon = (bidderTeam === 0 && won) || (bidderTeam === 1 && !won);
   // Real 29 6-pip card scoring: bidder wins -> +stake to bidderTeam; bidder loses -> -stake to bidderTeam (or +stake to defending team)
   if (won) state.matchScore[bidderTeam] += stake;
