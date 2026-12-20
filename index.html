@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>২৯ (Twenty-Nine) বাংলা টিউটর — Call Bridge থেকে ২৯ শেখো</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>🃏 ২৯ বাংলা টিউটর</span>
+      <span class="badge">Call Bridge → 29</span>
+    </div>
+    <div class="top-controls">
+      <button id="homeBtn" class="btn hide">🏠 মেনু</button>
+      <button id="replayVoiceBtn" class="btn hide">🔊 আবার শোনো</button>
+      <button id="muteBtn" class="btn">🔊 ভয়েস চালু</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME VIEW -->
+    <section id="homeView">
+      <h2 style="margin:6px 0 4px;">ধাপে ধাপে খেলে ২৯ কার্ড গেম শেখো</h2>
+      <p style="margin:0;color:var(--muted);font-size:13.5px;">
+        কল ব্রিজ পারলে ২৯ শেখা একদম সহজ! নিচের ৩টি গাইডেড গেম খেলে সব নিয়ম শিখে তারপর কোচ সহ এবং একদম হেল্প ছাড়া আসল ২৯ খেলো।
+      </p>
+
+      <div class="mode-grid">
+        <div class="mode-card" data-mode="lesson1">
+          <span class="mode-tag">গেম ১ · গাইডেড</span>
+          <h3>পয়েন্ট, কল ও সাধারণ চাল</h3>
+          <p>J=৩, 9=২, A=১, 10=১ পয়েন্ট হিসাব, ৪ কার্ডে ১৬+ কল, লুকানো রং সেট ও পার্টনার প্লে।</p>
+        </div>
+        <div class="mode-card" data-mode="lesson2">
+          <span class="mode-tag">গেম ২ · গাইডেড</span>
+          <h3>রং দেখা ও ট্রাম্প কাটা</h3>
+          <p>হাতে চালিত রঙ না থাকলে কীভাবে "রং দেখো" দিয়ে ট্রাম্প খুলতে ও বড় কার্ড কাটতে হয়।</p>
+        </div>
+        <div class="mode-card" data-mode="lesson3">
+          <span class="mode-tag">গেম ৩ · গাইডেড</span>
+          <h3>জোড়া (Marriage), ডাবল ও শেষ চাল</h3>
+          <p>ট্রাম্পের K+Q জোড়ায় ৪ পয়েন্ট ছাড়, ডাবল এবং ৮ম শেষ চাল (+১ পয়েন্ট = ২৯)! </p>
+        </div>
+        <div class="mode-card" data-mode="assisted">
+          <span class="mode-tag live">গেম ৪ · কোচ সহ</span>
+          <h3>অ্যাসিস্টেড আসল গেম</h3>
+          <p>র‍্যান্ডম কার্ডে আসল AI-এর সাথে খেলা, তবে প্রতি চালে বাংলা কোচ তোমাকে গাইড করবে।</p>
+        </div>
+        <div class="mode-card" data-mode="pro">
+          <span class="mode-tag pro">গেম ৫ · হেল্প ছাড়া</span>
+          <h3>আসল ২৯ (Pro Mode)</h3>
+          <p>কোনো হেল্প বা পয়েন্ট ব্যাজ ছাড়া সম্পূর্ণ আসল লজিকে ২৯ খেলো।</p>
+        </div>
+      </div>
+
+      <div class="cheat-sheet">
+        <h4>⚡ ২৯ কার্ডের র‍্যাংক ও পয়েন্ট (বড় থেকে ছোট)</h4>
+        <div class="rank-strip">
+          <span class="rank-pill">J গোলাম = <b>৩ পয়েন্ট</b></span>
+          <span class="rank-pill">9 নয় = <b>২ পয়েন্ট</b></span>
+          <span class="rank-pill">A টেক্কা = <b>১ পয়েন্ট</b></span>
+          <span class="rank-pill">10 দশ = <b>১ পয়েন্ট</b></span>
+          <span class="rank-pill">K সাহেব = <b>০</b></span>
+          <span class="rank-pill">Q বিবি = <b>০</b></span>
+          <span class="rank-pill">8 আট = <b>০</b></span>
+          <span class="rank-pill">7 সাত = <b>০</b></span>
+          <span class="rank-pill">শেষ ৮ম চাল = <b>+১ পয়েন্ট (মোট ২৯)</b></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section id="gameView" class="hide">
+      <div class="hud">
+        <div class="hud-item">মোড: <b id="hudMode">-</b></div>
+        <div class="hud-item">টার্গেট/কল: <b id="hudBid">-</b></div>
+        <div class="hud-item">রং (Trump): <b id="hudTrump">লুকানো 🔒</b></div>
+        <div class="hud-item">তোমাদের পয়েন্ট: <b id="hudMyPts">0</b></div>
+        <div class="hud-item">প্রতিপক্ষ: <b id="hudOppPts">0</b></div>
+        <div class="hud-item">ম্যাচ স্কোর: <b id="hudMatch">0 : 0</b></div>
+      </div>
+
+      <div class="coach-box">
+        <div class="coach-avatar">🐯</div>
+        <div class="coach-body">
+          <div class="coach-title" id="coachTitle">২৯ বাংলা কোচ</div>
+          <div id="coachText">...</div>
+        </div>
+      </div>
+
+      <!-- Bidding / Trump Selection / Round Over Panel -->
+      <div id="actionPanel" class="panel-box hide"></div>
+
+      <div class="table">
+        <div class="seat-top">
+          <span class="seat-badge" id="seat2">পার্টনার (Partner) · ৮ কার্ড</span>
+        </div>
+        <div class="middle-row">
+          <div class="seat-side">
+            <span class="seat-badge" id="seat3">West</span>
+          </div>
+          <div class="trick-zone">
+            <div class="slot-top" id="trickSlot2"></div>
+            <div class="slot-left" id="trickSlot3"></div>
+            <div class="slot-center" id="trickInfo">চাল ১ / ৮</div>
+            <div class="slot-right" id="trickSlot1"></div>
+            <div class="slot-bottom" id="trickSlot0"></div>
+          </div>
+          <div class="seat-side">
+            <span class="seat-badge" id="seat1">East</span>
+          </div>
+        </div>
+        <div>
+          <div style="text-align:center;">
+            <span class="seat-badge" id="seat0">তুমি (You)</span>
+          </div>
+          <div class="hand-row" id="myHand"></div>
+          <div class="action-bar" id="playActions"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
