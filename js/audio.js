@@ -2,7 +2,7 @@ class VoiceController {
   constructor() {
     this.scripts = {};
     this.muted = false;
-    this.currentAudio = null;
+    this.currentAudio = new Audio();
     this.lastVoiceId = null;
     this.lastFallbackText = '';
   }
@@ -20,7 +20,6 @@ class VoiceController {
     if (this.currentAudio) {
       this.currentAudio.pause();
       this.currentAudio.currentTime = 0;
-      this.currentAudio = null;
     }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -43,13 +42,11 @@ class VoiceController {
     if (this.muted || !voiceId) return;
 
     this.stop();
-    const audio = new Audio(`audio/bn/${voiceId}.mp3`);
-    this.currentAudio = audio;
+    const audio = this.currentAudio;
     audio.onerror = () => {
-      if (this.currentAudio === audio) {
-        this.speakWeb(this.scripts[voiceId] || fallbackText);
-      }
+      this.speakWeb(this.scripts[voiceId] || fallbackText);
     };
+    audio.src = `audio/bn/${voiceId}.mp3`;
     audio.play().catch(() => {
       this.speakWeb(this.scripts[voiceId] || fallbackText);
     });

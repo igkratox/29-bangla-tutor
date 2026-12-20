@@ -82,6 +82,7 @@ function startRound() {
   state.trick = [];
   state.trickIdx = 0;
   state.teamPts = [0, 0];
+  $('lastTrickBar').textContent = 'নিয়ম: J=3, 9=2, A=1, 10=1 পয়েন্ট · শেষ ৮ম চাল = +1 পয়েন্ট';
 
   if (state.lesson) {
     state.hands = state.lesson.handsFirst4.map(h => sortHand(h));
@@ -425,6 +426,7 @@ function resolveTrick() {
   if (isLast) pts += 1; // 29th point for last trick!
 
   state.teamPts[winner % 2] += pts;
+  $('lastTrickBar').textContent = `আগের চাল (${state.trickIdx + 1}/8): ${PLAYER_NAMES[winner]} জিতেছে (+${pts} পয়েন্ট${isLast ? ' · শেষ চাল বোনাসসহ' : ''})`;
   state.trick = [];
   state.trickIdx++;
 
